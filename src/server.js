@@ -4,14 +4,27 @@ const authRoutes = require("./routes/auth.routes");
 const authenticateToken = require("./middleware/auth.middleware");
 const serviceRoutes = require("./routes/service.router");
 const incidentRoutes = require("./routes/incident.routes");
-const {startUptimeWorker} = require("./workers/uptime.worker");
+const { startUptimeWorker } = require("./workers/uptime.worker");
+const {
+  metricsMiddleware,
+  register,
+} = require("./middleware/metrics.middleware");
 
 const app = express();
 const PORT = process.env.PORT || 5000;
 
 app.use(express.json());
+app.use(metricsMiddleware);
 
-// API Routes
+app.get("/metrics", async (req, res) => {
+  try {
+    res.set("Content-Type", register.contentType);
+    res.end(await register.metrics());
+  } catch (err) {
+    res.status(500).end(err.message);
+  }
+});
+
 app.use("/api/auth", authRoutes);
 app.use("/api/services", serviceRoutes);
 app.use("/api/incidents", incidentRoutes);
