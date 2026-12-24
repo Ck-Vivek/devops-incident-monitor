@@ -1,38 +1,42 @@
-# DevOps Incident & Uptime Monitor
+# DevOps Service Monitoring & Incident Tracking API
 
-A full-stack DevOps incident management and automated uptime monitoring platform. It continuously monitors target APIs/endpoints, collects real-time Prometheus metrics, automatically triggers incidents and webhook alerts on downtime, and visualizes system health via Grafana and a Next.js dashboard.
+A backend observability and incident management API built with Node.js, Express, PostgreSQL, Docker, `node-cron`, and Prometheus. The service automates endpoint health checks, manages incident lifecycles with duplicate prevention and auto-resolution, and exposes live HTTP and runtime metrics for scraping.
 
-## Features
+---
 
-- **User Authentication:** Secure registration and login with `bcrypt` password hashing and JWT protection.
-- **Automated URL Monitoring:** Register any API or website URL (`POST /api/monitors`) to ping at regular intervals.
-- **Auto-Incident & Webhook Alerts:** Automatically creates an `OPEN` incident in PostgreSQL and sends Discord/Slack alerts when a monitored endpoint goes down (`5xx` or timeout), and auto-resolves when it recovers.
-- **Manual Incident Management:** Create, triage, assign engineers, and resolve incidents via REST APIs and dashboard.
-- **Observability & Metrics:** Exposes HTTP request counts, latency, and system metrics at `GET /metrics` for Prometheus scraping and Grafana dashboards.
-- **Containerized Stack & CI:** Multi-container Docker Compose setup (Node.js API, PostgreSQL, Prometheus, Grafana) with automated GitHub Actions CI testing.
+## Overview
 
-## Tech Stack
+Modern backend services need automated detection and clean incident state tracking without manual polling. This project provides a RESTful API backed by PostgreSQL that allows authenticated users to register target services, run on-demand or scheduled health checks, track outages from `OPEN` through `RESOLVED`, and monitor API performance via Prometheus.
 
-- **Backend:** Node.js, Express.js, PostgreSQL (`pg`), JWT, `bcrypt`, `node-cron`
-- **DevOps & Monitoring:** Docker, Docker Compose, Prometheus (`@prometheus-io/client`), Grafana, GitHub Actions
-- **Frontend:** Next.js, TypeScript, Tailwind CSS
+---
 
-## Project Structure
+## Core Capabilities
+
+| Area | Implementation |
+| --- | --- |
+| **Authentication** | JWT-based registration and login with protected API routes |
+| **Service Management** | Full CRUD for monitored endpoints plus manual health-check triggers |
+| **Automated Monitoring** | `node-cron` worker (`*/1 * * * *`) with an in-memory overlap lock |
+| **Incident Lifecycle** | Auto-creates `OPEN` incidents on failure, guards against duplicates, and auto-resolves with timestamps and notes on recovery |
+| **Database Schema** | Versioned SQL migrations (`001`–`005`) mounted directly into PostgreSQL via Docker Compose |
+| **Observability** | `prom-client` middleware exporting Node.js runtime metrics, `http_requests_total`, and `http_request_duration_seconds` at `GET /metrics` |
+
+---
+
+## Architecture Flow
 
 ```text
-devops-incident-monitor/
-├── .github/workflows/ci.yml        # Automated CI testing pipeline
-├── prometheus/prometheus.yml       # Prometheus scrape config
-├── src/
-│   ├── config/database.js          # PostgreSQL connection pool
-│   ├── controllers/                # Request handlers (auth, monitor, incident)
-│   ├── middleware/                 # JWT auth & Prometheus metrics middleware
-│   ├── migrations/                 # SQL table schemas (users, monitors, incidents)
-│   ├── routes/                     # Express API routes
-│   ├── services/                   # Business logic & Discord/Slack webhook alerts
-│   ├── workers/uptime.worker.js    # Background URL health-check scheduler
-│   └── server.js                   # App entry point & /metrics endpoint
-├── Dockerfile
-├── docker-compose.yml              # Runs API + PostgreSQL + Prometheus + Grafana
-├── package.json
-└── .env.example
+Client / Thunder Client
+        │
+        ▼
+Express API (Port 5000) ────► metrics.middleware.js ────► GET /metrics ◄──── Prometheus (Port 9090)
+        │
+        ├──► Auth, Services & Incidents Routes
+        │
+        ├──► PostgreSQL (Port 5433 -> 5432, Migrations 001–005)
+        │
+        └──► node-cron Worker (src/workers/uptime.worker.js)
+                    │
+                    └──► Pings registered URLs every 1 min
+                           ├── DOWN ──► Creates OPEN incident (deduplicated)
+                           └── UP   ──► Auto-resolves active incident
