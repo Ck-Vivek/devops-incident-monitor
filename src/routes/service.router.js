@@ -4,7 +4,8 @@ const {
   getServices,
   getService,
   updateServiceDetails,
-  removeService
+  removeService,
+  triggerServiceHealthCheck
 } = require("../controllers/service.controller");
 const authenticateToken = require("../middleware/auth.middleware");
 
@@ -15,4 +16,5 @@ router.get("/", authenticateToken, getServices);
 router.get("/:id", authenticateToken, getService);
 router.put("/:id", authenticateToken, updateServiceDetails);
 router.delete("/:id", authenticateToken, removeService);
+router.post("/:id/health-check", authenticateToken, triggerServiceHealthCheck);
 module.exports = router;

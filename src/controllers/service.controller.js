@@ -5,6 +5,7 @@ const {
   updateService,
   deleteService
 } = require("../services/service.service");
+const { checkServiceHealth } = require("../services/healthCheck.service");
 const addService = async (req, res) => {
   try {
     const { name, url, checkInterval } = req.body;
@@ -121,11 +122,34 @@ const removeService=async(req,res)=>{
     });
   }
 };
+
+//runs a single health check  for a service owned by the authencated user
+
+const triggerServiceHealthCheck =async(req,res)=>{
+  try{
+    const checkResult=await checkServiceHealth(req.params.id, req.user.id);
+     if(!checkResult){
+      return res.status(404).json({
+        message:"Service not found",
+      });
+     }
+     return res.status(200).json({
+      message:"Health check completed",
+      ...checkResult,
+     });
+  }catch(error){
+    console.error(error);
+    return res.status(500).json({
+      message:"Failed to perform health check",
+    });
+  }
+};
 module.exports = {
   addService,
   getServices,
   getService,
   updateServiceDetails,
-  removeService
+  removeService,
+  triggerServiceHealthCheck
 };
 

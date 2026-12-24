@@ -8,10 +8,14 @@ services:
       POSTGRES_PASSWORD: incident_password
       POSTGRES_DB: incident_monitor
     ports:
-      - "5432:5432"
+      - "5433:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - ./src/migrations/001_create_users.sql:/docker-entrypoint-initdb.d/001_create_users.sql:ro
+      - ./src/migrations/002_create_services.sql:/docker-entrypoint-initdb.d/002_create_services.sql:ro
+      - ./src/migrations/003_create_health_checks.sql:/docker-entrypoint-initdb.d/003_create_health_checks.sql:ro
+      - ./src/migrations/004_create_incidents.sql:/docker-entrypoint-initdb.d/004_create_incidents.sql:ro
+      - ./src/migrations/005_upgrade_incidents.sql:/docker-entrypoint-initdb.d/005_upgrade_incidents.sql:ro
 
 volumes:
   postgres_data:

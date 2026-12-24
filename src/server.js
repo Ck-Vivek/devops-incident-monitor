@@ -3,12 +3,20 @@ const pool = require("./config/database");
 const authRoutes = require("./routes/auth.routes");
 const authenticateToken = require("./middleware/auth.middleware");
 const serviceRoutes = require("./routes/service.router");
+const incidentRoutes = require("./routes/incident.routes");
+const {startUptimeWorker} = require("./workers/uptime.worker");
+
 const app = express();
+const PORT = process.env.PORT || 5000;
+
 app.use(express.json());
+
+// API Routes
 app.use("/api/auth", authRoutes);
 app.use("/api/services", serviceRoutes);
+app.use("/api/incidents", incidentRoutes);
 
-const PORT = 5000;
+// Database connection check
 pool.query("SELECT NOW()", (error, result) => {
   if (error) {
     console.error("Database connection failed:", error);
@@ -16,6 +24,7 @@ pool.query("SELECT NOW()", (error, result) => {
     console.log("Database connected successfully:", result.rows[0]);
   }
 });
+
 app.get("/api/protected", authenticateToken, (req, res) => {
   res.status(200).json({
     message: "You accessed a protected route",
@@ -29,6 +38,8 @@ app.get("/health", (req, res) => {
     message: "Server is healthy",
   });
 });
+
 app.listen(PORT, () => {
   console.log(`Server is running on port ${PORT}`);
+  startUptimeWorker();
 });
